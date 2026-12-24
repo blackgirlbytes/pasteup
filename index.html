@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasteup</title>
+<script>/* dark unless this person switched to light; set before the page paints */ try { if (localStorage.getItem('pasteup-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
+<meta name="description" content="Make thumbnails, stream scenes, covers and infographics in your browser. Pick a template, drag things around and download a PNG.">
+<link rel="icon" href="art/mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono&family=Press+Start+2P&display=block">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="art/mark.svg" alt="">
+    <span>Pasteup</span>
+  </div>
+  <div class="doc-meta">
+    <input id="docName" spellcheck="false" aria-label="Design name">
+    <span id="docSize" class="eyebrow muted"></span>
+    <button id="checkBadge" class="verdict" title="Design check: click to see details"></button>
+  </div>
+  <div class="actions">
+    <button class="icon-btn" id="undoBtn" title="Undo (⌘Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7H4V2M4 7c2-3 5-4.5 8.5-4.5A8.5 8.5 0 1 1 4 14"/></svg></button>
+    <button class="icon-btn" id="redoBtn" title="Redo (⇧⌘Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 7h5V2M20 7c-2-3-5-4.5-8.5-4.5A8.5 8.5 0 1 0 20 14"/></svg></button>
+    <button class="icon-btn" id="themeBtn" title="Switch to light mode" aria-label="Switch to light mode"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
+    <button class="btn secondary" id="newBtn">New design</button>
+    <div class="menu-wrap">
+      <button class="btn accent" id="dlBtn">Download</button>
+      <div class="menu" id="dlMenu" hidden>
+        <button class="only-narrow" data-new>New design</button>
+        <button class="only-narrow" data-theme-toggle>Light or dark mode</button>
+        <button data-dl="page">This page (PNG)</button>
+        <button data-dl="all">All pages (PNG)</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="rail" id="rail">
+    <button data-tab="templates" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Templates</button>
+    <button data-tab="text"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Text</button>
+    <button data-tab="elements"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="4.5"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M17 3l4 7h-8z"/></svg>Elements</button>
+    <button data-tab="extras"><svg viewBox="0 0 24 24"><path d="M4 4h4v4H4zM10 10h4v4h-4zM16 4h4v4h-4zM4 16h4v4H4zM16 16h4v4h-4z"/></svg>Styles</button>
+    <button data-tab="photos"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>Photos</button>
+    <button data-tab="uploads"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Uploads</button>
+    <button data-tab="background"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15c4-4 8 2 18-4"/></svg>Background</button>
+  </nav>
+  <aside class="drawer" id="drawer"></aside>
+  <main class="workspace">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <textarea id="editor" spellcheck="false" hidden></textarea>
+      </div>
+    </div>
+    <div class="pages" id="pages"></div>
+  </main>
+  <aside class="inspector" id="inspector"></aside>
+  <div class="split" id="splitL" title="Drag to resize · double-click to reset"><button data-collapse="drawer" title="Hide panel">‹</button></div>
+  <div class="split" id="splitR" title="Drag to resize · double-click to reset"><button data-collapse="insp" title="Hide panel">›</button></div>
+</div>
+
+<div class="modal" id="newModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2>New design</h2><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body" id="newBody"></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+<div class="toast" id="toast" hidden></div>
+<script src="theme.js"></script>
+<script src="extras.js"></script>
+<script src="soft.js"></script>
+<script src="data.js"></script>
+<script src="kits.js"></script>
+<script src="app.js"></script>
+<script src="panels.js"></script>
+</body>
+</html>
